@@ -2,13 +2,21 @@
 
 **Night deliveries lost ₹21.52 each across 29,343 orders.** Daytime deliveries earned ₹97.17 each. End the blanket delivery-fee waiver and test a smaller network before opening more stores.
 
-[Read the report and one-page CFO memo](output/pdf/night-owl.pdf) · [Run the notebook](Night-Owl.ipynb) · [12 answers with SQL](output/answers.md) · [Walkthrough](WALKTHROUGH.md)
+[**Open the live Streamlit dashboard**](https://anay555.github.io/zippto-night-owl/) · [Report and CFO memo](https://anay555.github.io/zippto-night-owl/output/pdf/night-owl.pdf) · [Executed notebook](Night-Owl.ipynb) · [12 answers with SQL](output/answers.md) · [Walkthrough](WALKTHROUGH.md)
 
 **Growth has a point.** Free delivery increased repeat buying by 1.34 percentage points across all assignments. The last two weeks show an uncertain activity gap. Even counting daytime orders, the waiver reduced pre-store contribution by ₹7.47 per assigned customer over eight weeks.
 
 ![Night Owl dashboard, all four cities with the night filter](output/explorer.png)
 
 ## Use the dashboard
+
+The [public dashboard](https://anay555.github.io/zippto-night-owl/) runs the same [Streamlit app](app.py) in your browser through [stlite](https://github.com/whitphx/stlite). GitHub Pages serves the app and prepared data. No sign-in is required.
+
+While Python loads, the opening table already supports all four filters and city-to-store drill-down. [build.py](build.py) calls the same summary function as Explorer for each selection, including repeat buyers across weeks. If you interact with that table, select **Open full Streamlit dashboard** when ready. The full app starts with the default night view.
+
+To check a result, leave **Night** selected and choose **Bengaluru**. The 10,070 deliveries earned ₹49.39 each before store costs. The ₹51.16 store allocation brings contribution to −₹1.77 per order. Open **How the numbers add up** below the drill-down for the calculation.
+
+### Run locally
 
 For a local copy, use Python 3.12 and run from the project root.
 

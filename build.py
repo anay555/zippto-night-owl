@@ -8,6 +8,33 @@ import duckdb
 import pandas as pd
 
 from analysis import OUT, experiment
+from metrics import summarize
+
+
+def quick_view():
+    """Precompute the opening table with the same buyer denominators as Explorer."""
+    deliveries = pd.read_parquet(OUT / "dashboard.parquet")
+    rows = {}
+
+    def levels(frame, dim):
+        yield "All", frame
+        yield from frame.groupby(dim, observed=True)
+
+    for band, period in levels(deliveries, "band"):
+        for week, weekly in levels(period, "week"):
+            for arm, cohort in levels(weekly, "arm"):
+                places = {}
+                for city, market in levels(cohort, "city"):
+                    places[city] = summarize(market)
+                    if city != "All":
+                        for store, group in market.groupby("store", observed=True):
+                            places[f"{city}/{store}"] = summarize(group)
+                rows[f"{band}/{week}/{arm}"] = {
+                    key: {k: round(float(m[k]), 6) for k in
+                          ("orders", "gmv", "aov", "cm", "repeat", "ontime")}
+                    for key, m in places.items()
+                }
+    (OUT / "quick.json").write_text(json.dumps(rows, separators=(",", ":"), allow_nan=False))
 
 
 def audit(db):
@@ -210,5 +237,6 @@ if __name__ == "__main__":
     audit(db)
     answer_table(db)
     exports(db)
+    quick_view()
     experiment(db)
     print("Build complete. All integrity checks passed.")

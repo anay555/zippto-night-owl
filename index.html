@@ -5,17 +5,33 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Zippto · Night Owl | Delivery economics</title>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/@stlite/browser@1.16.0/build/stlite.js">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@stlite/browser@1.16.0/build/stlite.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@stlite/browser@1.16.0/build/stlite.css" media="print" onload="this.media='all'">
 <style>
 html,body,#root{height:100%;margin:0}
 #root .file-action{display:inline-block;padding:8px 16px;border:1px solid #d6dfda;border-radius:9px;color:#173941;background:white;cursor:pointer;text-decoration:none;font:500 15px/1.5 system-ui,sans-serif}
 #root .file-action:hover{border-color:#087365;color:#087365}
 #intro {position:fixed;inset:0;z-index:30000;overflow:auto;background:#f7f8f5;color:#17343b;font:16px/1.5 system-ui,sans-serif}
-#intro main{max-width:980px;margin:6vh auto;padding:24px}
-#intro h1{font-size:clamp(30px,4.2vw,48px);line-height:1.12;letter-spacing:-1px;margin:15px 0}
+#intro main{max-width:1040px;margin:2vh auto;padding:22px}
+#intro h1{font-size:clamp(27px,4vw,40px);line-height:1.12;letter-spacing:-1px;margin:12px 0}
 #intro small{letter-spacing:2px;color:#087365;font-weight:750}
 #intro a{color:#087365;font-weight:600;margin-right:24px}
-#intro img{display:block;width:100%;margin:26px 0;border:1px solid #d6e1da;border-radius:12px}
+#intro [hidden]{display:none!important}
+#intro a{font-size:14px}
+#filters{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:15px 0}
+#filters label{font-size:13px;font-weight:600}
+#filters select,#enter{display:block;width:100%;padding:10px;margin-top:4px;border:1px solid #ccdcd5;border-radius:8px;background:white;color:#17343b;font:15px system-ui;cursor:pointer}
+#enter{background:#086e60;color:white;font-weight:650;margin:18px 0;padding:14px}
+#quick table{border-collapse:collapse;width:100%;white-space:nowrap;font-size:14px;font-variant-numeric:tabular-nums}
+#quick td,#quick th{text-align:right;padding:12px;border-bottom:1px solid #dfe8e3}
+#quick tr>*:first-child{text-align:left;position:sticky;left:0;background:white}
+#quick tr:first-child td{background:#173941;color:white;font-weight:650}
+#quick .market{color:#087365;text-decoration:underline;cursor:pointer;border:none;padding:0;background:none;font:inherit;font-weight:600}
+#quick .hint{font-size:13px;color:#526869;margin:8px 0 15px}
+#quick .table-box{overflow:auto;background:white;border:1px solid #dae4df;border-radius:12px}
+#quick td:nth-child(5){font-weight:700}
+#quick .negative{color:#ae4229}
+#quick .positive{color:#087365}
+@media(max-width:720px){#filters{grid-template-columns:1fr 1fr}#intro main{padding:16px}#intro a{display:block;margin:7px 0}}
 #status{background:#e2efe8;color:#164c42;border-radius:8px;padding:14px 18px;margin:20px auto}
 #status:before{display:inline-block;content:"";border:2px solid #a2cdbd;border-top-color:#087365;vertical-align:middle;border-radius:50%;width:14px;height:14px;animation:turn 1.2s linear infinite;margin-right:10px}
 @keyframes turn {to{transform:rotate(360deg)}}
@@ -26,23 +42,50 @@ html,body,#root{height:100%;margin:0}
 <small>ZIPPTO &nbsp; / &nbsp; NIGHT OWL</small>
 <h1>Night deliveries lost ₹21.52 per order.</h1>
 <p>29,343 night deliveries across four cities lost ₹631,513 in eight weeks. Daytime orders earned ₹97.17 each.</p>
-<div id="status" role="status">Loading the interactive Streamlit dashboard. The first visit downloads a Python runtime.</div>
+<div id="status" role="status">Loading Streamlit charts, experiment and scenario tools. You can explore the results below now.</div>
+<button id="enter" hidden>Open full Streamlit dashboard ↗</button>
+<section id="quick" hidden>
+  <div id="filters">
+    <label>City<select id="city"><option value="All">All cities</option></select></label>
+    <label>Hour band<select id="band"><option>Night</option><option>Day</option><option value="All">Both bands</option></select></label>
+    <label>Launch week<select id="week"><option value="All">All weeks</option></select></label>
+    <label>Experiment group<select id="arm"><option value="All">All groups</option><option value="control">Control</option><option value="free_delivery">Free delivery</option></select></label>
+  </div>
+  <div class="table-box">
+    <table aria-label="Filtered delivery metrics">
+      <thead><tr><th id="place">City</th><th>Orders</th><th>Gross GMV</th><th>AOV</th><th>CM / order</th><th>Repeat rate</th><th>On time</th></tr></thead>
+      <tbody id="results"></tbody>
+    </table>
+  </div>
+  <p class="hint">Select a city to see stores. Repeat counts buyers with two or more deliveries in each row. Night runs from midnight to 4 AM IST. Full dashboard opens with default filters.</p>
+</section>
 <a href="output/pdf/night-owl.pdf" target="_blank" rel="noopener">Read the CFO memo and report ↗</a>
 <a href="https://github.com/anay555/zippto-night-owl" target="_blank" rel="noopener">View SQL and notebook ↗</a>
-<img src="output/explorer.png" alt="Preview of the Night Owl dashboard, showing 29,343 orders and city contribution.">
 </main></div>
-<div id="root"></div>
+<div id="root" inert></div>
+<script src="quick.js" defer></script>
 <script type="module">
 const root=document.getElementById("root"), intro=document.getElementById("intro");
 const status=document.getElementById("status");
+const enter=document.getElementById("enter");
+function openDashboard(){
+  root.inert=false;
+  intro.remove();
+}
+enter.onclick=openDashboard;
 const watcher=new MutationObserver(()=>{
-  if(root.querySelector(".kpis,[data-testid='stException'],[data-testid='stAlert']")){
-    watcher.disconnect();intro.remove();
+  if(!root.querySelector(".kpis")) return;
+  watcher.disconnect();
+  clearTimeout(slow);
+  if(!intro.dataset.engaged) openDashboard();
+  else {
+    status.hidden=true;
+    enter.hidden=false;
   }
 });
 watcher.observe(root,{childList:true,subtree:true});
-setTimeout(()=>{
-  if(intro.isConnected && !failed) status.textContent="Still loading the Python packages. You can open the report below while you wait.";
+const slow=setTimeout(()=>{
+  if(intro.isConnected && !failed) status.textContent="The first visit downloads Python packages. The filters and report are available while you wait.";
 },25000);
 let failed=false;
 // The browser build has no server to stream generated files.

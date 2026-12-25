@@ -1,6 +1,8 @@
 """Local checks that need the prepared extract only. Run python -m unittest test_dashboard."""
 
+import json
 import unittest
+from pathlib import Path
 
 import pandas as pd
 from streamlit.testing.v1 import AppTest
@@ -25,6 +27,21 @@ class DashboardChecks(unittest.TestCase):
             g = breakdown(night, dim)
             self.assertEqual(g.orders.sum(), 29343)
             self.assertAlmostEqual(g.total.sum(), m["total"], places=4)
+
+    def test_quick_view(self):
+        views = json.loads(Path("output/quick.json").read_text())
+        self.assertEqual(len(views), 3 * 9 * 3)
+        for key, places in views.items():
+            cities = [k for k in places if k != "All" and "/" not in k]
+            self.assertEqual(sum(places[c]["orders"] for c in cities), places["All"]["orders"], key)
+            for city in cities:
+                stores = [m for k, m in places.items() if k.startswith(city + "/")]
+                self.assertEqual(sum(m["orders"] for m in stores), places[city]["orders"], key)
+        d = self.data
+        subset = d[(d.city == "Bengaluru") & (d.band == "Day") & (d.week == 3) & (d.arm == "control")]
+        expected = summarize(subset)
+        for metric, value in views["Day/3/control"]["Bengaluru"].items():
+            self.assertAlmostEqual(value, expected[metric], places=5)
 
     def test_ask(self):
         answer, table, ctx = ask(self.data, "Which city has the worst night margin?")
