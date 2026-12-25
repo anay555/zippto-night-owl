@@ -1,5 +1,7 @@
 """Run with python -m streamlit run app.py from the project root."""
 
+import sys
+from base64 import b64encode
 from pathlib import Path
 
 import pandas as pd
@@ -22,6 +24,7 @@ from scenarios import PILOT, POLICIES, network_interval, scenario
 st.set_page_config(page_title="Zippto · Night Owl", page_icon="🌙", layout="wide")
 st.html(Path("style.css"))
 OUT = Path("output")
+IN_BROWSER = sys.platform == "emscripten"
 TEAL, INK, LOSS, GOLD = "#09796d", "#173941", "#cb563f", "#d8a33e"
 DATES = pd.date_range("2026-09-28", periods=8, freq="7D")
 WEEKS = {
@@ -36,6 +39,19 @@ def data():
 
 def read(name):
     return pd.read_csv(OUT / (name + ".csv"))
+
+
+def download(label, content, filename, mime):
+    """Streamlit's media endpoint is unavailable on static hosting."""
+    if not IN_BROWSER:
+        st.download_button(label, content, filename, mime)
+        return
+    payload = content.encode("utf-8") if isinstance(content, str) else content
+    encoded = b64encode(payload).decode("ascii")
+    st.html(
+        f'<button class="file-action" data-file="{filename}" '
+        f'data-mime="{mime}" data-content="{encoded}">{label}</button>'
+    )
 
 
 def heading(title, detail):
@@ -227,7 +243,7 @@ def explorer():
         )
         result = breakdown(sub, dim)
         table(pretty(result))
-        st.download_button(
+        download(
             "Download breakdown",
             result.round(5).to_csv(index=False),
             "zippto-breakdown.csv",
@@ -462,7 +478,7 @@ def breakeven():
         }
     ).reset_index(drop=True)
     table(comparison)
-    st.download_button(
+    download(
         "Download scenario",
         comparison.assign(
             policy=POLICIES[policy],
@@ -605,7 +621,7 @@ def answers():
         st.write(
             "Follow the midnight boundary test, margin calculation, experiment denominators and pilot sensitivity. Saved outputs are included. To rerun, place the notebook in the project root with the prepared extracts and install requirements-build.txt in your Jupyter environment."
         )
-        st.download_button(
+        download(
             "Download executed notebook",
             Path("Night-Owl.ipynb").read_bytes(),
             "Night-Owl.ipynb",
@@ -619,7 +635,7 @@ def answers():
         with st.expander(f"{row.id:02d}   {row.question}"):
             st.write(row.answer)
             st.code(row.sql, language="sql")
-    st.download_button(
+    download(
         "Download answers with SQL", (OUT / "answers.csv").read_bytes(), "answers.csv", "text/csv"
     )
 
@@ -668,7 +684,9 @@ with logo:
     st.html("""<div class="brand"><div class="mark"></div>
     <div><small>ZIPPTO &nbsp; / &nbsp; ANALYTICS</small><b>Night Owl</b></div></div>""")
 pdf = OUT / "pdf" / "night-owl.pdf"
-if pdf.exists():
+if IN_BROWSER:
+    report.html('<a class="file-action" href="./output/pdf/night-owl.pdf" target="_blank" rel="noopener">Report PDF ↗</a>')
+elif pdf.exists():
     report.download_button(
         "Report PDF",
         pdf.read_bytes(),
