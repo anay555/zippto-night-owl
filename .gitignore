@@ -1,0 +1,10 @@
+raw/
+tmp/
+.venv/
+__pycache__/
+*.duckdb*
+*.zip
+.streamlit/secrets.toml
+*.log
+.local/
+.ruff_cache/

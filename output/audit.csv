@@ -1,0 +1,8 @@
+step,before,affected,after,action
+Convert UTC timestamps,340249,102224,340249,Convert Z stamps to Asia/Kolkata. Preserve app times.
+Normalize cities,340249,102359,340249,Resolve 13 labels to 4 using store_id.
+Remove duplicate IDs,340249,3702,336547,Check normalized event equality. Keep one event per ID.
+Exclude tests,336547,900,335647,Drop is_test before splitting by status.
+Set refunds aside,335647,10005,325642,Strip -R. Attach absolute value to the parent order.
+Remove cancellations,325642,8661,316981,Keep delivered purchases only.
+Select launch period,316981,143255,173726,Start 28 Sep at 00:00 IST. Preserve full history for Q1.
